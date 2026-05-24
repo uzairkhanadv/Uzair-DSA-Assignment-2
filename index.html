@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Text Editor — Q2 DSA</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f0f1a; color: #cdd6f4; min-height: 100vh; }
+
+#header { background: #181825; border-bottom: 1px solid #313244; padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+#header h1 { font-size: 18px; color: #89b4fa; font-weight: 600; }
+#header p { font-size: 12px; color: #6c7086; }
+#file-status { margin-left: auto; background: #313244; border-radius: 20px; padding: 4px 14px; font-size: 13px; color: #a6e3a1; }
+
+#main { display: grid; grid-template-columns: 300px 1fr; gap: 0; height: calc(100vh - 61px); }
+
+#left { background: #181825; border-right: 1px solid #313244; display: flex; flex-direction: column; overflow-y: auto; }
+
+.panel { padding: 16px; border-bottom: 1px solid #313244; }
+.panel h3 { font-size: 13px; color: #6c7086; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 12px; }
+.panel input, .panel select { width: 100%; background: #313244; border: 1px solid #45475a; color: #cdd6f4; border-radius: 6px; padding: 7px 10px; font-size: 13px; margin-bottom: 8px; outline: none; }
+.panel input:focus, .panel select:focus { border-color: #89b4fa; }
+
+.btn { width: 100%; border: none; border-radius: 6px; padding: 9px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 6px; }
+.btn:hover { opacity: 0.85; }
+.btn-green { background: #a6e3a1; color: #1e1e2e; }
+.btn-blue { background: #89b4fa; color: #1e1e2e; }
+.btn-yellow { background: #f9e2af; color: #1e1e2e; }
+.btn-red { background: #f38ba8; color: #1e1e2e; }
+.btn-purple { background: #cba6f7; color: #1e1e2e; }
+.btn-teal { background: #94e2d5; color: #1e1e2e; }
+.btn-orange { background: #fab387; color: #1e1e2e; }
+.btn-gray { background: #45475a; color: #cdd6f4; }
+.btn-restart { background: #f9e2af; color: #1e1e2e; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+#right { display: flex; flex-direction: column; background: #11111b; overflow: hidden; }
+
+#editor-area { flex: 1; display: flex; flex-direction: column; padding: 20px; gap: 12px; }
+#editor-area label { font-size: 13px; color: #6c7086; text-transform: uppercase; letter-spacing: .05em; }
+
+#textInput { flex: 1; background: #1e1e2e; color: #cdd6f4; border: 1px solid #313244; border-radius: 8px; padding: 14px; font-size: 14px; font-family: 'Consolas', monospace; resize: none; outline: none; min-height: 200px; }
+#textInput:focus { border-color: #89b4fa; }
+
+#output-area { background: #181825; border-top: 1px solid #313244; padding: 16px; height: 200px; overflow-y: auto; }
+#output-area h3 { font-size: 13px; color: #6c7086; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+#output { background: #11111b; border-radius: 8px; padding: 12px; min-height: 120px; font-family: 'Consolas', monospace; font-size: 13px; color: #a6e3a1; white-space: pre-wrap; border: 1px solid #313244; }
+
+#status-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #181825; border-top: 1px solid #313244; padding: 4px 16px; font-size: 11px; color: #6c7086; display: flex; gap: 16px; }
+
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #a6e3a1; color: #1e1e2e; padding: 9px 22px; border-radius: 8px; font-size: 13px; font-weight: 600; display: none; z-index: 999; }
+#toast.err { background: #f38ba8; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div>
+    <h1>📝 Text Editor ADT</h1>
+    <p>Linked List — Q2 DSA Assignment 2 — BS CS F24</p>
+  </div>
+  <span id="file-status">No file open</span>
+</div>
+
+<div id="main">
+  <div id="left">
+
+    <div class="panel">
+      <h3>File Operations</h3>
+      <input type="text" id="fileName" placeholder="filename.txt">
+      <button class="btn btn-green" onclick="api('newfile')">📄 New File</button>
+      <div class="grid2">
+        <button class="btn btn-blue" onclick="api('save')">💾 Save</button>
+        <button class="btn btn-yellow" onclick="api('saveas')">💾 Save As</button>
+      </div>
+      <button class="btn btn-teal" onclick="api('open')">📂 Open File</button>
+      <button class="btn btn-red" onclick="api('close')">✖ Close File</button>
+    </div>
+
+    <div class="panel">
+      <h3>Edit</h3>
+      <button class="btn btn-purple" onclick="api('typetext')">⌨ Type Text</button>
+      <button class="btn btn-orange" onclick="api('delete')">⌫ Delete Last Char</button>
+      <button class="btn btn-teal" onclick="api('display')">👁 Display Text</button>
+      <button class="btn btn-gray" onclick="api('selectall')">☑ Select All</button>
+      <button class="btn btn-gray" onclick="api('wordwrap')">↵ Word Wrap</button>
+    </div>
+
+    <div class="panel">
+      <h3>Find & Replace</h3>
+      <input type="text" id="findWord" placeholder="Find word...">
+      <input type="text" id="replaceWord" placeholder="Replace with...">
+      <div class="grid2">
+        <button class="btn btn-blue" onclick="api('find')">🔍 Find</button>
+        <button class="btn btn-purple" onclick="api('replace')">🔄 Replace</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Style</h3>
+      <select id="colorChoice">
+        <option value="1">Red</option>
+        <option value="2">Green</option>
+        <option value="3">Blue</option>
+      </select>
+      <button class="btn btn-orange" onclick="api('color')">🎨 Change Color</button>
+
+      <select id="fontChoice">
+        <option value="1">Arial</option>
+        <option value="2">Times New Roman</option>
+        <option value="3">Calibri</option>
+      </select>
+      <button class="btn btn-gray" onclick="api('font')">🔤 Change Font</button>
+
+      <input type="number" id="fontSize" placeholder="Font size" value="12">
+      <button class="btn btn-gray" onclick="api('size')">📏 Change Size</button>
+    </div>
+
+    <div class="panel">
+      <h3>System</h3>
+      <button class="btn btn-restart" onclick="api('restart')">🔄 Restart Editor</button>
+    </div>
+
+  </div>
+
+  <div id="right">
+    <div id="editor-area">
+      <label>Text Input</label>
+      <textarea id="textInput" placeholder="Yahan text likho..."></textarea>
+    </div>
+    <div id="output-area">
+      <h3>Output — C++ Backend Response</h3>
+      <div id="output">Output yahan aayega...</div>
+    </div>
+  </div>
+</div>
+
+<div id="status-bar">
+  <span id="st-backend">⏳ Connecting to C++ backend...</span>
+  <span style="flex:1"></span>
+  <span id="st-font">Font: Arial | Size: 12 | Color: Black</span>
+</div>
+
+<div id="toast"></div>
+
+<script>
+function showToast(msg, err=false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = err ? 'err' : '';
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2500);
+}
+
+async function api(endpoint) {
+    const data = {};
+
+    if (endpoint === 'typetext') data.text = document.getElementById('textInput').value;
+    else if (endpoint === 'save' || endpoint === 'saveas' || endpoint === 'open')
+        data.filename = document.getElementById('fileName').value || 'file.txt';
+    else if (endpoint === 'find') data.word = document.getElementById('findWord').value;
+    else if (endpoint === 'replace') {
+        data.oldword = document.getElementById('findWord').value;
+        data.newword = document.getElementById('replaceWord').value;
+    }
+    else if (endpoint === 'color') data.choice = document.getElementById('colorChoice').value;
+    else if (endpoint === 'font') data.choice = document.getElementById('fontChoice').value;
+    else if (endpoint === 'size') data.size = document.getElementById('fontSize').value;
+
+    try {
+        const res = await fetch('/api/' + endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+
+        const out = document.getElementById('output');
+        out.textContent += '\n> ' + result.msg;
+        out.scrollTop = out.scrollHeight;
+
+        document.getElementById('st-backend').textContent = '✅ C++ Backend Connected';
+
+        if (endpoint === 'newfile') {
+            document.getElementById('file-status').textContent = 'New File';
+            document.getElementById('textInput').value = '';
+            showToast('New File Created!');
+        }
+        else if (endpoint === 'save' || endpoint === 'saveas') {
+            document.getElementById('file-status').textContent = data.filename;
+            showToast('File Saved!');
+        }
+        else if (endpoint === 'open') {
+            document.getElementById('file-status').textContent = data.filename;
+            showToast('File Opened!');
+        }
+        else if (endpoint === 'close') {
+            document.getElementById('file-status').textContent = 'No file open';
+            document.getElementById('textInput').value = '';
+            showToast('File Closed!');
+        }
+        else if (endpoint === 'restart') {
+            document.getElementById('output').textContent = '';
+            showToast('Editor Restarted!');
+        }
+        else if (endpoint === 'color') {
+            const colors = ['Red', 'Green', 'Blue'];
+            const c = colors[data.choice - 1] || 'Black';
+            document.getElementById('st-font').textContent =
+                document.getElementById('st-font').textContent.replace(/Color: \w+/, 'Color: ' + c);
+            showToast('Color Changed!');
+        }
+        else if (endpoint === 'font') {
+            const fonts = ['Arial', 'Times New Roman', 'Calibri'];
+            const f = fonts[data.choice - 1] || 'Arial';
+            document.getElementById('st-font').textContent =
+                document.getElementById('st-font').textContent.replace(/Font: [\w ]+\|/, 'Font: ' + f + ' |');
+            showToast('Font Changed!');
+        }
+        else if (endpoint === 'size') {
+            document.getElementById('st-font').textContent =
+                document.getElementById('st-font').textContent.replace(/Size: \d+/, 'Size: ' + data.size);
+            showToast('Size Changed!');
+        }
+        else { showToast('Done!'); }
+
+    } catch (e) {
+        document.getElementById('output').textContent += '\nError: Server se connection nahi!\n';
+        showToast('Server Error!', true);
+    }
+}
+
+// Test connection
+fetch('/api/display', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' })
+    .then(() => document.getElementById('st-backend').textContent = '✅ C++ Backend Connected')
+    .catch(() => document.getElementById('st-backend').textContent = '❌ C++ Backend Not Connected');
+</script>
+</body>
+</html>
